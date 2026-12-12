@@ -368,9 +368,9 @@ class TestServerEndpoints(unittest.TestCase):
         )
         client = app_with_reader.test_client()
 
-        dash_resp = client.get("/demo-dashboard")
+        dash_resp = client.get("/")
         self.assertEqual(dash_resp.status_code, 200)
-        self.assertIn(b"Demo Dashboard", dash_resp.data)
+        self.assertEqual(dash_resp.get_json()["status"], "ok")
 
         js_resp = client.get("/web-reader/reader.js")
         self.assertEqual(js_resp.status_code, 200)
@@ -378,6 +378,34 @@ class TestServerEndpoints(unittest.TestCase):
 
         missing_resp = client.get("/web-reader/does-not-exist.js")
         self.assertEqual(missing_resp.status_code, 404)
+
+    def test_production_jwt_secret_required_and_cors_restricted(self) -> None:
+        from unittest.mock import patch
+
+        orig_secret = os.environ.pop("MODULE15_JWT_SECRET", None)
+        orig_cors = os.environ.get("MODULE15_CORS_ORIGINS")
+        try:
+            with patch("core_engine.auth._is_test_or_dev_env", return_value=False):
+                with self.assertRaises(RuntimeError):
+                    RBACManager(secret=None)
+
+            os.environ["MODULE15_CORS_ORIGINS"] = "https://allowed.example.com"
+            restricted_app = create_app(
+                db_path=self.db_path,
+                jwt_secret="server-test-secret-key-32-bytes-long!!",
+            )
+            client = restricted_app.test_client()
+            ok_cors = client.get("/health", headers={"Origin": "https://allowed.example.com"})
+            self.assertEqual(ok_cors.headers.get("Access-Control-Allow-Origin"), "https://allowed.example.com")
+            bad_cors = client.get("/health", headers={"Origin": "https://evil.example.com"})
+            self.assertIsNone(bad_cors.headers.get("Access-Control-Allow-Origin"))
+        finally:
+            if orig_secret is not None:
+                os.environ["MODULE15_JWT_SECRET"] = orig_secret
+            if orig_cors is not None:
+                os.environ["MODULE15_CORS_ORIGINS"] = orig_cors
+            else:
+                os.environ.pop("MODULE15_CORS_ORIGINS", None)
 
 
 if __name__ == "__main__":

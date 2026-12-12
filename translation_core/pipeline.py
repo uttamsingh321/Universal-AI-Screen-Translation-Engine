@@ -20,6 +20,7 @@ from shared_contracts import (
 
 from .ai_orchestrator import AIOrchestrator
 from .glossary import GlossaryEnforcer
+from .local_dict import LocalDictionaryLookup
 from .pii_redactor import PIIRedactor
 from .tm_store import CentralTMStore
 
@@ -35,12 +36,14 @@ class TranslationPipeline:
         glossary: GlossaryEnforcer | None = None,
         tm_store: CentralTMStore | None = None,
         ai_orchestrator: AIOrchestrator | None = None,
+        local_dict: LocalDictionaryLookup | None = None,
         db_path: str = "data/module15.db",
     ) -> None:
         self.pii_redactor = pii_redactor or PIIRedactor()
         self.glossary = glossary or GlossaryEnforcer(db_path=db_path)
         self.tm_store = tm_store or CentralTMStore(db_path=db_path)
         self.ai_orchestrator = ai_orchestrator or AIOrchestrator()
+        self.local_dict = local_dict or LocalDictionaryLookup()
 
     def translate_block(
         self,
@@ -96,15 +99,25 @@ class TranslationPipeline:
             core_translated = gloss_masked_text
             source_tier = "GLOSSARY"
         else:
-            # 4. AI Orchestrator fallback
-            ai_result = self.ai_orchestrator.translate(
-                gloss_masked_text,
-                target_lang=target_lang,
-                source_lang=source_lang,
-                element_role=element_role,
+            # 4a. Local Dictionary / NMT fallback (when generic UI role)
+            dict_hit = (
+                self.local_dict.lookup(gloss_masked_text, target_lang)
+                if element_role == "generic"
+                else None
             )
-            core_translated = ai_result.translated_text
-            source_tier = "AI"
+            if dict_hit is not None:
+                core_translated = dict_hit
+                source_tier = "AI"
+            else:
+                # 4b. AI Orchestrator fallback for OOV / role-aware / non-dictionary terms
+                ai_result = self.ai_orchestrator.translate(
+                    gloss_masked_text,
+                    target_lang=target_lang,
+                    source_lang=source_lang,
+                    element_role=element_role,
+                )
+                core_translated = ai_result.translated_text
+                source_tier = "AI"
 
             # Store masked/template translation in Central TM under "global" (or role-scoped) for cross-app reuse.
             self.tm_store.store(

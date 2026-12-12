@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import sys
 import time
 from functools import wraps
 from typing import Any, Callable
@@ -11,7 +12,14 @@ import jwt
 from flask import g, jsonify, request
 
 VALID_ROLES: tuple[str, ...] = ("Admin", "Reviewer", "AppOwner", "Agent")
-_DEFAULT_DEV_SECRET = "module15-dev-jwt-secret-key-change-in-prod-2026"
+_TEST_ONLY_SECRET = "module15-test-only-jwt-secret-key-32-bytes"
+
+
+def _is_test_or_dev_env() -> bool:
+    env = os.environ.get("MODULE15_ENV", "production").strip().lower()
+    if env in ("test", "testing", "dev", "development"):
+        return True
+    return "PYTEST_CURRENT_TEST" in os.environ or "unittest" in sys.modules
 
 
 class RBACManager:
@@ -23,7 +31,15 @@ class RBACManager:
         algorithm: str = "HS256",
         token_ttl_seconds: int = 43200,
     ) -> None:
-        self.secret = secret or os.environ.get("MODULE15_JWT_SECRET") or _DEFAULT_DEV_SECRET
+        resolved_secret = secret or os.environ.get("MODULE15_JWT_SECRET")
+        if not resolved_secret:
+            if _is_test_or_dev_env():
+                resolved_secret = _TEST_ONLY_SECRET
+            else:
+                raise RuntimeError(
+                    "MODULE15_JWT_SECRET environment variable must be set in production mode."
+                )
+        self.secret = resolved_secret
         self.algorithm = algorithm
         self.token_ttl_seconds = token_ttl_seconds
 

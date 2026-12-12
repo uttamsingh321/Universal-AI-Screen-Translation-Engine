@@ -12,3 +12,5 @@ test_results/
 tests/uat_end_user_report.json
 .env
 node_modules/
+android_companion/.gradle/
+android_companion/build/

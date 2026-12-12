@@ -297,16 +297,15 @@ class TestMobileAdapterLayerB(unittest.TestCase):
 class TestLiveServerWebReaderAssets(unittest.TestCase):
     """Live server GET tests for demo dashboard and Web Reader assets."""
 
-    def test_get_demo_dashboard_returns_200(self) -> None:
+    def test_get_root_service_info_returns_200(self) -> None:
         try:
-            status, body, elapsed_ms = _http_get("/demo-dashboard")
+            status, body, elapsed_ms = _http_get("/")
         except urllib.error.URLError as exc:
             self.fail(f"Live server unreachable at {LIVE_SERVER_URL}: {exc}")
 
         self.assertEqual(status, 200)
-        html = body.decode("utf-8")
-        self.assertIn("Enterprise Procurement", html)
-        self.assertIn("universal-web-reader.js", html)
+        data = json.loads(body.decode("utf-8"))
+        self.assertEqual(data.get("status"), "ok")
         self.assertGreater(elapsed_ms, 0.0)
 
     def test_get_universal_web_reader_js_returns_200(self) -> None:
