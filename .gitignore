@@ -1,0 +1,14 @@
+__pycache__/
+*.py[cod]
+*.db
+*.db-wal
+*.db-shm
+*.part
+*.log
+data/module15.db*
+data/corpora/
+models/
+test_results/
+tests/uat_end_user_report.json
+.env
+node_modules/

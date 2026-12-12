@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Universal Screen Translator</string>
+    <string name="accessibility_service_description">Reads visible UI text from installed apps (Layer A) and triggers visual OCR fallback (Layer B) for real-time screen translation.</string>
+    <string name="notification_channel_name">Screen Translation Overlay</string>
+</resources>
