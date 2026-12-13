@@ -107,8 +107,8 @@ class TranslationPipeline:
                 element_role=element_role,
             )
             core_translated = ai_result.translated_text
-            # 4b. Local Dictionary / NMT fallback for out-of-vocabulary terms
-            if core_translated.startswith("[") and "] " in core_translated and element_role == "generic":
+            # 4b. Local Dictionary / NMT fallback for out-of-vocabulary terms (all roles)
+            if core_translated.startswith("[") and "] " in core_translated:
                 dict_hit = self.local_dict.lookup(gloss_masked_text, target_lang)
                 if dict_hit is not None:
                     core_translated = dict_hit

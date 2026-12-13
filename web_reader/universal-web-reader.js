@@ -144,7 +144,7 @@
   function hasTranslatableText(str) {
     if (!str) return false;
     var trimmed = str.trim();
-    if (!trimmed) return false;
+    if (!trimmed || trimmed.length <= 1) return false;
     // Skip already-stubbed prefixes like "[zh-cn] ..." to prevent prefix loops
     if (/^\[[a-z]{2}(?:-[a-z]{2})?\]\s/i.test(trimmed)) return false;
     // Skip text that already contains CJK when target is Chinese
