@@ -145,12 +145,14 @@
     if (!str) return false;
     var trimmed = str.trim();
     if (!trimmed) return false;
-    // Skip pure numbers, currency, punctuation, or symbols without letters
-    try {
-      return /\p{L}/u.test(trimmed);
-    } catch (_) {
-      return /[a-zA-Z\u00C0-\u024F\u0900-\u097F\u0600-\u06FF]/.test(trimmed);
+    // Skip already-stubbed prefixes like "[zh-cn] ..." to prevent prefix loops
+    if (/^\[[a-z]{2}(?:-[a-z]{2})?\]\s/i.test(trimmed)) return false;
+    // Skip text that already contains CJK when target is Chinese
+    if (state.localeTarget && state.localeTarget.toLowerCase().indexOf("zh") === 0 && /[\u4e00-\u9fff]/.test(trimmed)) {
+      return false;
     }
+    // Require at least one Latin/source letter (do not re-translate pure target glyphs)
+    return /[a-zA-Z\u00C0-\u024F]/.test(trimmed);
   }
 
   function isIgnoredElement(el) {

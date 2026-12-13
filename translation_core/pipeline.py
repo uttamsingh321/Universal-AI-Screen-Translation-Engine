@@ -99,25 +99,20 @@ class TranslationPipeline:
             core_translated = gloss_masked_text
             source_tier = "GLOSSARY"
         else:
-            # 4a. Local Dictionary / NMT fallback (when generic UI role)
-            dict_hit = (
-                self.local_dict.lookup(gloss_masked_text, target_lang)
-                if element_role == "generic"
-                else None
+            # 4a. AI Orchestrator (enterprise UI & role-aware terms)
+            ai_result = self.ai_orchestrator.translate(
+                gloss_masked_text,
+                target_lang=target_lang,
+                source_lang=source_lang,
+                element_role=element_role,
             )
-            if dict_hit is not None:
-                core_translated = dict_hit
-                source_tier = "AI"
-            else:
-                # 4b. AI Orchestrator fallback for OOV / role-aware / non-dictionary terms
-                ai_result = self.ai_orchestrator.translate(
-                    gloss_masked_text,
-                    target_lang=target_lang,
-                    source_lang=source_lang,
-                    element_role=element_role,
-                )
-                core_translated = ai_result.translated_text
-                source_tier = "AI"
+            core_translated = ai_result.translated_text
+            # 4b. Local Dictionary / NMT fallback for out-of-vocabulary terms
+            if core_translated.startswith("[") and "] " in core_translated and element_role == "generic":
+                dict_hit = self.local_dict.lookup(gloss_masked_text, target_lang)
+                if dict_hit is not None:
+                    core_translated = dict_hit
+            source_tier = "AI"
 
             # Store masked/template translation in Central TM under "global" (or role-scoped) for cross-app reuse.
             self.tm_store.store(
