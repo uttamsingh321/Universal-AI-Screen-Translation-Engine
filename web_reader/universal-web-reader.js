@@ -881,6 +881,9 @@
       chrome.storage &&
       (chrome.storage.sync || chrome.storage.local)
     ) {
+      if (!state.apiBase) state.apiBase = "https://universal-screen-translation.vercel.app";
+      if (state.localeTarget === "en-US") state.localeTarget = "zh-CN";
+      state.enabled = false;
       var store = chrome.storage.sync || chrome.storage.local;
       try {
         store.get(
@@ -902,7 +905,24 @@
       if (chrome.runtime && chrome.runtime.onMessage) {
         chrome.runtime.onMessage.addListener(function (msg, _sender, sendResponse) {
           if (!msg || !msg.type) return;
+          if (msg.type === "UT_GET_STATS") {
+            sendResponse(api.getStats());
+            return;
+          }
+          if (msg.type === "UT_SET_API_BASE" && msg.apiBase) {
+            state.apiBase = String(msg.apiBase).replace(/\/+$/, "");
+            sendResponse({ ok: true, apiBase: state.apiBase });
+            return;
+          }
+          if (msg.type === "UT_SET_CONFIG") {
+            if (msg.apiBase) state.apiBase = String(msg.apiBase).replace(/\/+$/, "");
+            if (msg.locale) state.localeTarget = msg.locale;
+            api.setEnabled(Boolean(msg.enabled));
+            sendResponse({ ok: true, enabled: state.enabled, locale: state.localeTarget });
+            return;
+          }
           if (msg.type === "UT_SET_LOCALE" && msg.locale) {
+            if (msg.apiBase) state.apiBase = String(msg.apiBase).replace(/\/+$/, "");
             api.setLocale(msg.locale).then(function () {
               sendResponse({ ok: true, locale: state.localeTarget });
             });

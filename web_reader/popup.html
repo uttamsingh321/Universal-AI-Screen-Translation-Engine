@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Universal Screen Translator</title>
+  <style>
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body {
+      margin: 0;
+      padding: 14px;
+      width: 310px;
+      background: #0f172a;
+      color: #e2e8f0;
+    }
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
+    .title {
+      font-size: 14px;
+      font-weight: 700;
+      color: #f8fafc;
+    }
+    .badge {
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: #1e293b;
+      color: #94a3b8;
+    }
+    .badge.on {
+      background: #1d4ed8;
+      color: #ffffff;
+    }
+    .card {
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 10px;
+      padding: 12px;
+      margin-bottom: 10px;
+    }
+    .row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    label {
+      display: block;
+      font-size: 12px;
+      color: #94a3b8;
+      margin-bottom: 5px;
+    }
+    select, input[type="text"] {
+      width: 100%;
+      padding: 7px 10px;
+      border-radius: 7px;
+      border: 1px solid #475569;
+      background: #0f172a;
+      color: #f8fafc;
+      font-size: 13px;
+    }
+    .btn {
+      width: 100%;
+      padding: 8px 12px;
+      border: none;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-primary {
+      background: #2563eb;
+      color: #ffffff;
+    }
+    .btn-secondary {
+      background: #334155;
+      color: #e2e8f0;
+    }
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      text-align: center;
+      font-size: 11px;
+    }
+    .stat-box {
+      background: #0f172a;
+      border-radius: 6px;
+      padding: 6px 4px;
+    }
+    .stat-val {
+      font-size: 14px;
+      font-weight: 700;
+      color: #60a5fa;
+    }
+    .status-msg {
+      font-size: 11px;
+      color: #94a3b8;
+      margin-top: 6px;
+      min-height: 15px;
+    }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <div class="title">Universal Translator</div>
+    <span id="status-badge" class="badge">OFF</span>
+  </div>
+
+  <div class="card">
+    <div class="row">
+      <span style="font-size:13px;font-weight:600;">Enable Translation</span>
+      <input id="toggle-enabled" type="checkbox" style="width:18px;height:18px;cursor:pointer;" />
+    </div>
+  </div>
+
+  <div class="card">
+    <label for="locale-select">Target Language</label>
+    <select id="locale-select">
+      <option value="zh-CN">Chinese Simplified (zh-CN)</option>
+      <option value="zh-TW">Chinese Traditional (zh-TW)</option>
+      <option value="hi-IN">Hindi (hi-IN)</option>
+      <option value="es-ES">Spanish (es-ES)</option>
+      <option value="ar-SA">Arabic (ar-SA)</option>
+      <option value="de-DE">German (de-DE)</option>
+      <option value="fr-FR">French (fr-FR)</option>
+    </select>
+  </div>
+
+  <div class="card">
+    <label for="api-base">Translation Engine URL</label>
+    <input id="api-base" type="text" value="https://universal-screen-translation.vercel.app" />
+  </div>
+
+  <div class="row" style="margin-bottom:10px;">
+    <button id="btn-translate" class="btn btn-primary" type="button">Translate Page</button>
+    <button id="btn-restore" class="btn btn-secondary" type="button">Restore</button>
+  </div>
+
+  <div class="card stats">
+    <div class="stat-box">
+      <div id="stat-dom" class="stat-val">0</div>
+      <div>Converted</div>
+    </div>
+    <div class="stat-box">
+      <div id="stat-cache" class="stat-val">0</div>
+      <div>TM Hits</div>
+    </div>
+    <div class="stat-box">
+      <div id="stat-ms" class="stat-val">0</div>
+      <div>ms</div>
+    </div>
+  </div>
+
+  <div id="status-msg" class="status-msg"></div>
+  <script src="popup.js"></script>
+</body>
+</html>
