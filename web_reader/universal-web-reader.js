@@ -31,6 +31,7 @@
 
   // WeakMaps preserve original source text without polluting DOM structure
   var textNodeOriginals = new WeakMap(); // Text -> { original: string, id: string, translatedLocale: string|null }
+  var trackedTextNodes = [];           // [{ node, parentEl, meta }]
   var attrOriginals = new WeakMap();     // Element -> { [attrName]: { original: string, id: string, translatedLocale: string|null } }
   var dirOriginals = new WeakMap();      // Element -> string|null
   var elementIdMap = new WeakMap();      // Node -> string
@@ -344,6 +345,7 @@
           translatedLocale: null
         };
         textNodeOriginals.set(textNode, meta);
+        trackedTextNodes.push({ node: textNode, parentEl: parentEl, meta: meta });
       }
 
       if (meta.translatedLocale === state.localeTarget) {
@@ -454,6 +456,7 @@
   }
 
   function applyDomTranslations(items, translatedList) {
+    if (!state.enabled) return;
     var byId = {};
     for (var i = 0; i < translatedList.length; i++) {
       byId[translatedList[i].id] = translatedList[i];
@@ -509,28 +512,22 @@
   function restoreOriginals() {
     isApplying = true;
     try {
-      if (document.body) {
-        var walker = document.createTreeWalker(
-          document.body,
-          NodeFilter.SHOW_TEXT,
-          null
-        );
-        var node;
-        while ((node = walker.nextNode())) {
-          var meta = textNodeOriginals.get(node);
-          if (meta && meta.translatedLocale !== null) {
-            node.nodeValue = meta.original;
-            meta.translatedLocale = null;
-          }
-          if (node.parentElement && dirOriginals.has(node.parentElement)) {
-            var origDir = dirOriginals.get(node.parentElement);
-            if (origDir === null) {
-              node.parentElement.removeAttribute("dir");
-            } else {
-              node.parentElement.setAttribute("dir", origDir);
-            }
+      for (var t = 0; t < trackedTextNodes.length; t++) {
+        var entry = trackedTextNodes[t];
+        if (entry.meta && entry.meta.translatedLocale !== null) {
+          entry.node.nodeValue = entry.meta.original;
+          entry.meta.translatedLocale = null;
+        }
+        if (entry.parentEl && dirOriginals.has(entry.parentEl)) {
+          var origDir = dirOriginals.get(entry.parentEl);
+          if (origDir === null) {
+            entry.parentEl.removeAttribute("dir");
+          } else {
+            entry.parentEl.setAttribute("dir", origDir);
           }
         }
+      }
+      if (document.body) {
 
         var allEls = document.body.querySelectorAll("*");
         for (var i = 0; i < allEls.length; i++) {
