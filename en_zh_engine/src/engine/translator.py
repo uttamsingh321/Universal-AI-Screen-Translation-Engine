@@ -13,7 +13,11 @@ from pathlib import Path
 from typing import Any
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent.parent
-DEFAULT_DICT_PATH = PROJECT_ROOT / "data" / "dictionary" / "en_zh_dictionary.jsonl"
+_DICT_CANDIDATES = (
+    PROJECT_ROOT / "data" / "dictionary" / "en_zh_dictionary.jsonl",
+    PROJECT_ROOT.parent / "en_zh_dictionary.jsonl",
+)
+DEFAULT_DICT_PATH = next((p for p in _DICT_CANDIDATES if p.exists()), _DICT_CANDIDATES[0])
 DEFAULT_MODEL_DIR = PROJECT_ROOT / "models" / "en_zh_model"
 
 _PAREN_RE = re.compile(r"\([^)]*\)")
@@ -256,7 +260,10 @@ class CentralTranslator:
 
         self.stats = {"tm_l1_hits": 0, "glossary_hits": 0, "dict_hits": 0, "model_hits": 0}
         self._load_seed_dictionary()
-        self.model = PhraseNMTInference(self.model_dir)
+        try:
+            self.model: PhraseNMTInference | None = PhraseNMTInference(self.model_dir)
+        except FileNotFoundError:
+            self.model = None
 
     def _load_seed_dictionary(self) -> None:
         if not self.dict_path.exists():
@@ -386,8 +393,11 @@ class CentralTranslator:
             self.stats["dict_hits"] += 1
             tier = "DICT_SEED"
         else:
-            # 6. Trained Model Fallback (models/en_zh_model/)
-            core = self.model.translate(gloss_text, target_lang=norm_lang)
+            # 6. Trained Model Fallback (or compositional _seed_dict fallback when model DB is absent)
+            if self.model is not None:
+                core = self.model.translate(gloss_text, target_lang=norm_lang)
+            else:
+                core = self._translate_from_seed_compositional(gloss_text, norm_lang)
             self.stats["model_hits"] += 1
             tier = "MODEL"
 

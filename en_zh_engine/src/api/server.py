@@ -43,7 +43,7 @@ def create_app(translator: CentralTranslator | None = None) -> Flask:
                 "status": "ok",
                 "service": "universal-translation-engine-en-zh",
                 "seed_dict_entries": len(engine._seed_dict),
-                "model_meta": engine.model.meta,
+                "model_meta": engine.model.meta if engine.model is not None else {"model_type": "seed_compositional"},
             }
         )
 
@@ -54,7 +54,7 @@ def create_app(translator: CentralTranslator | None = None) -> Flask:
                 "stats": engine.stats,
                 "tm_l1_size": len(engine._tm_l1),
                 "seed_dict_entries": len(engine._seed_dict),
-                "model_meta": engine.model.meta,
+                "model_meta": engine.model.meta if engine.model is not None else {"model_type": "seed_compositional"},
             }
         )
 
