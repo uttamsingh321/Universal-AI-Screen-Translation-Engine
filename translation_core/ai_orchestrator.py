@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import re
 from dataclasses import dataclass
 from typing import Literal
@@ -474,12 +475,67 @@ class AIOrchestrator:
             )
 
         translated = self._translate_offline(text, lang_key, element_role=element_role)
+        if translated.startswith(f"[{lang_key}] "):
+            llm_translated = self._translate_via_llm(
+                text, source_lang=source_lang, target_lang=target_lang, element_role=element_role
+            )
+            if llm_translated:
+                translated = llm_translated
         return AITranslationResult(
             translated_text=translated,
             direction=direction,
             routing_tier=tier,
             tokens_used=estimated_tokens,
         )
+
+    @staticmethod
+    def _translate_via_llm(
+        text: str, source_lang: str, target_lang: str, element_role: str = "generic"
+    ) -> str | None:
+        """Use Gemini or Groq REST API for fluent out-of-vocabulary translation when key is set."""
+        gemini_key = os.environ.get("GEMINI_API_KEY", "").strip()
+        groq_key = os.environ.get("GROQ_API_KEY", "").strip()
+        if not gemini_key and not groq_key:
+            return None
+
+        prompt = (
+            f"Translate this UI {element_role} text from {source_lang} to {target_lang}. "
+            "Preserve any {{PII_n}} or {{GLOSS_n}} placeholders verbatim. "
+            "Return ONLY the translated string with no quotes or explanation:\n"
+            f"{text}"
+        )
+        try:
+            import httpx
+
+            if gemini_key:
+                resp = httpx.post(
+                    f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key={gemini_key}",
+                    json={"contents": [{"parts": [{"text": prompt}]}]},
+                    timeout=8.0,
+                )
+                if resp.status_code == 200:
+                    data = resp.json()
+                    cand = data["candidates"][0]["content"]["parts"][0]["text"].strip()
+                    if cand:
+                        return cand
+            if groq_key:
+                resp = httpx.post(
+                    "https://api.groq.com/openai/v1/chat/completions",
+                    headers={"Authorization": f"Bearer {groq_key}"},
+                    json={
+                        "model": "llama-3.1-8b-instant",
+                        "messages": [{"role": "user", "content": prompt}],
+                        "temperature": 0.1,
+                    },
+                    timeout=8.0,
+                )
+                if resp.status_code == 200:
+                    cand = resp.json()["choices"][0]["message"]["content"].strip()
+                    if cand:
+                        return cand
+        except Exception:
+            return None
+        return None
 
     def _translate_offline(self, text: str, lang_key: str, element_role: str = "generic") -> str:
         lang_dict = _ENTERPRISE_DICT.get(lang_key)
