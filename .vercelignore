@@ -1,0 +1,16 @@
+.git
+.pytest_cache
+__pycache__
+*.pyc
+*.db
+*.db-*
+data
+models
+tests
+android_companion
+en_zh_engine
+en_zh_training_pairs.jsonl
+cedict_ts.u8
+plan md.pdf
+team_10_members.md
+apk_web_reading_plan.md
